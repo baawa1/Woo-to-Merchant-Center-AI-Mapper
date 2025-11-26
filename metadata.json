@@ -1,0 +1,5 @@
+{
+  "name": "Woo to Merchant Center AI Mapper",
+  "description": "Converts WooCommerce CSV exports into Google Merchant Center formatted CSVs using Gemini AI to generate highlights, details, and missing attributes.",
+  "requestFramePermissions": []
+}
