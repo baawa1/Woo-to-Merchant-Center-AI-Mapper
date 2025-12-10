@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback } from 'react';
 import { parseCSV, generateCSV } from './services/csvService';
 import { enrichProductWithAI } from './services/geminiService';
@@ -12,16 +13,6 @@ const stripHtml = (html: string) => {
   if (!html) return '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return doc.body.textContent || '';
-};
-
-// Helper to format currency
-const formatPrice = (price: string, currency: string) => {
-    if(!price) return "";
-    // Robust cleanup: remove commas, currency symbols, keep dots and numbers
-    const cleanPrice = price.replace(/[^0-9.]/g, ''); 
-    const num = parseFloat(cleanPrice);
-    if(isNaN(num)) return price;
-    return `${num.toFixed(2)} ${currency}`;
 };
 
 export default function App() {
@@ -55,65 +46,57 @@ export default function App() {
     setProgress(0);
     const results: MerchantProduct[] = [];
 
-    // Filter only parents or simple products to avoid variant duplicates if necessary,
-    // but Merchant Center often wants variants. We will process all.
-    // However, the sample shows standard simple products.
-
     for (let i = 0; i < sourceData.length; i++) {
       const p = sourceData[i];
       setCurrentProduct(p.Name);
       
-      // Basic Mapping Logic
-      const images = p.Images ? p.Images.split(',').map(s => s.trim()) : [];
-      const mainImage = images.length > 0 ? images[0] : '';
-      const additionalImages = images.slice(1).join(',');
-      
-      const description = stripHtml(p.Description || p["Short description"]);
-
       // AI Enrichment
-      // We process sequentially to avoid rate limits on client side
       let aiData;
       try {
         aiData = await enrichProductWithAI(p);
       } catch (e) {
         console.error("AI Error for", p.Name);
         aiData = {
-            product_highlight: [],
-            product_detail: "",
+            mpn: p.SKU,
+            brand: "Generic",
             color: "",
+            material: "",
+            pattern: "",
             gender: "unisex",
             age_group: "adult",
-            brand: "",
-            material: ""
-        } as any;
+            size: "",
+            size_system: "",
+            size_type: "",
+            is_bundle: false,
+            multipack: 0,
+            adult: false,
+            condition: "new"
+        };
       }
 
       // Determine Brand Priority
-      let brand = p.Brands || p["Product Brands"] || aiData.brand || "Generic";
+      let brand = aiData.brand || p.Brands || p["Product Brands"] || "Generic";
 
-      // Final Object Construction
+      // Final Object Construction for GLA Import
       const merchantP: MerchantProduct = {
-        id: p.SKU || p.ID,
-        title: p.Name,
-        description: description.substring(0, 5000), // Max limit safe
-        availability: p["In stock?"] === '1' ? 'in_stock' : 'out_of_stock',
-        link: p["product link"] || p["Meta: _product_url"] || "",
-        image_link: mainImage,
-        additional_image_link: additionalImages,
-        price: formatPrice(p["Regular price"], currency),
-        sale_price: p["Sale price"] ? formatPrice(p["Sale price"], currency) : undefined,
+        id: p.ID, // Important: Use ID for mapping imports in WooCommerce
+        title: p.Name, // Just for reference
+        
+        mpn: aiData.mpn || p.SKU,
         brand: brand,
-        gtin: p["GTIN, UPC, EAN, or ISBN"] || "",
-        mpn: p.SKU,
-        product_highlight: aiData.product_highlight ? `"${aiData.product_highlight.join('", "')}"` : "",
-        product_detail: aiData.product_detail,
-        condition: 'new', // WooCommerce usually sells new items
-        adult: 'no',
+        condition: aiData.condition || 'new',
+        gender: aiData.gender as string,
+        size: aiData.size,
+        size_system: aiData.size_system,
+        size_type: aiData.size_type,
         color: aiData.color,
-        gender: aiData.gender as any,
-        age_group: aiData.age_group as any,
         material: aiData.material,
-        item_group_id: p.Parent && p.Parent !== '0' ? p.Parent : undefined // Group variants
+        pattern: aiData.pattern,
+        age_group: aiData.age_group,
+        multipack: aiData.multipack > 1 ? String(aiData.multipack) : "",
+        is_bundle: aiData.is_bundle ? "yes" : "no",
+        availability_date: "", // Default to blank unless we find logic to extract
+        adult: aiData.adult ? "yes" : "no"
       };
 
       results.push(merchantP);
@@ -130,7 +113,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `merchant_center_${fileName}`);
+    link.setAttribute('download', `woo_gla_import_${fileName}`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -153,7 +136,7 @@ export default function App() {
               <ShoppingBag className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-700 to-indigo-600">
-              Woo to Merchant Center
+              Woo to GLA Metadata
             </h1>
           </div>
           <div className="text-sm text-slate-500">
@@ -177,7 +160,7 @@ export default function App() {
             <FileUpload onFileUpload={handleFileUpload} />
             <div className="mt-8 text-center text-slate-400 text-sm max-w-lg">
                 <p>Supports standard WooCommerce Product Export CSVs.</p>
-                <p>Private data is processed locally and via Google's secure AI API.</p>
+                <p>Generates metadata for the 'Google Listings & Ads' plugin.</p>
             </div>
           </div>
         )}
@@ -194,18 +177,8 @@ export default function App() {
                 <span className="text-slate-600">Products detected:</span>
                 <span className="font-medium text-slate-900">{sourceData.length}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">Currency:</span>
-                <select 
-                    value={currency} 
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="ml-2 bg-white text-slate-900 border border-slate-300 rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
-                >
-                    <option value="NGN">NGN (₦)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="GBP">GBP (£)</option>
-                    <option value="EUR">EUR (€)</option>
-                </select>
+              <div className="text-sm text-slate-500 mt-4 border-t pt-3">
+                This will generate specific attributes (MPN, Size, Color, etc.) compatible with the Google Listings & Ads plugin import.
               </div>
             </div>
 
@@ -221,7 +194,7 @@ export default function App() {
                 className="flex-1 px-4 py-3 text-white bg-blue-600 rounded-lg font-medium hover:bg-blue-700 shadow-md flex justify-center items-center gap-2"
               >
                 <LayoutGrid className="w-4 h-4" />
-                Start AI Processing
+                Generate Attributes
               </button>
             </div>
           </div>

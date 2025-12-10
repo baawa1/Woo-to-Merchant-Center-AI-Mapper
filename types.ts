@@ -1,3 +1,4 @@
+
 export interface WooProduct {
   ID: string;
   Type: string;
@@ -21,35 +22,40 @@ export interface WooProduct {
 export interface MerchantProduct {
   id: string;
   title: string;
-  description: string;
-  availability: 'in_stock' | 'out_of_stock' | 'preorder' | 'backorder';
-  link: string;
-  image_link: string;
-  additional_image_link: string;
-  price: string;
-  sale_price?: string;
+  
+  // Google Listings & Ads Attributes
+  mpn: string;
   brand: string;
-  gtin?: string;
-  mpn?: string;
-  product_highlight?: string; // AI Generated
-  product_detail?: string; // AI Generated
-  condition: 'new' | 'refurbished' | 'used';
-  adult: 'yes' | 'no';
-  color?: string; // AI Generated
-  gender?: 'male' | 'female' | 'unisex'; // AI Generated
-  age_group?: 'newborn' | 'infant' | 'toddler' | 'children' | 'adult'; // AI Generated
-  material?: string;
-  item_group_id?: string;
+  condition: string;
+  gender: string;
+  size: string;
+  size_system: string;
+  size_type: string;
+  color: string;
+  material: string;
+  pattern: string;
+  age_group: string;
+  multipack: string;
+  is_bundle: string;
+  availability_date: string;
+  adult: string;
 }
 
 export interface AIResponse {
-  product_highlight: string[];
-  product_detail: string;
+  mpn: string;
+  brand: string;
   color: string;
+  material: string;
+  pattern: string;
   gender: string;
   age_group: string;
-  material: string;
-  brand: string; // Fallback if not found in CSV
+  size: string;
+  size_system: string;
+  size_type: string;
+  is_bundle: boolean;
+  multipack: number;
+  adult: boolean;
+  condition: string;
 }
 
 export enum AppState {

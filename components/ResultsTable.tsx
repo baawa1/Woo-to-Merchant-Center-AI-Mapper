@@ -1,6 +1,7 @@
+
 import React from 'react';
 import { MerchantProduct } from '../types';
-import { Download, Check, AlertTriangle } from 'lucide-react';
+import { Download, AlertTriangle } from 'lucide-react';
 
 interface ResultsTableProps {
   products: MerchantProduct[];
@@ -13,9 +14,9 @@ const ResultsTable: React.FC<ResultsTableProps> = ({ products, onDownload, onRes
     <div className="w-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full max-h-[80vh]">
       <div className="p-6 border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Processing Complete</h2>
+          <h2 className="text-xl font-bold text-slate-800">Attributes Generated</h2>
           <p className="text-slate-500 text-sm">
-            Ready to export {products.length} products to Google Sheets
+            Ready to export {products.length} products for WooCommerce Import (GLA Attributes)
           </p>
         </div>
         <div className="flex gap-3">
@@ -36,59 +37,45 @@ const ResultsTable: React.FC<ResultsTableProps> = ({ products, onDownload, onRes
       </div>
 
       <div className="overflow-auto flex-1 p-0">
-        <table className="w-full text-sm text-left text-slate-600">
+        <table className="w-full text-xs text-left text-slate-600">
           <thead className="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0">
             <tr>
-              <th className="px-6 py-3">ID</th>
-              <th className="px-6 py-3">Title</th>
-              <th className="px-6 py-3">Price</th>
-              <th className="px-6 py-3">Brand</th>
-              <th className="px-6 py-3">AI Highlights</th>
-              <th className="px-6 py-3">Demographics</th>
+              <th className="px-4 py-3">ID</th>
+              <th className="px-4 py-3">Title</th>
+              <th className="px-4 py-3">Brand</th>
+              <th className="px-4 py-3">MPN</th>
+              <th className="px-4 py-3">Color</th>
+              <th className="px-4 py-3">Gender</th>
+              <th className="px-4 py-3">Age Group</th>
+              <th className="px-4 py-3">Size Info</th>
+              <th className="px-4 py-3">Material</th>
+              <th className="px-4 py-3">Cond.</th>
             </tr>
           </thead>
           <tbody>
             {products.map((product, idx) => (
               <tr key={idx} className="bg-white border-b hover:bg-slate-50">
-                <td className="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{product.id}</td>
-                <td className="px-6 py-4">
-                  <div className="truncate max-w-xs" title={product.title}>{product.title}</div>
+                <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{product.id}</td>
+                <td className="px-4 py-3">
+                  <div className="truncate max-w-[150px]" title={product.title}>{product.title}</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {product.sale_price ? (
-                    <div>
-                      <span className="text-red-600 font-bold">{product.sale_price}</span>
-                      <span className="text-slate-400 text-xs line-through ml-1">{product.price}</span>
-                    </div>
-                  ) : (
-                    <span className="font-semibold">{product.price}</span>
-                  )}
-                </td>
-                <td className="px-6 py-4">{product.brand}</td>
-                <td className="px-6 py-4">
-                  <div className="text-xs text-slate-500 max-w-xs">
-                     {product.product_highlight?.split(',').slice(0, 2).map((h, i) => (
-                       <div key={i} className="flex items-start gap-1">
-                         <span className="mt-1 w-1 h-1 bg-blue-400 rounded-full flex-shrink-0"></span>
-                         <span className="truncate">{h.replace(/"/g, '')}</span>
-                       </div>
-                     ))}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex gap-1 flex-wrap">
+                <td className="px-4 py-3">{product.brand}</td>
+                <td className="px-4 py-3 font-mono text-slate-500">{product.mpn}</td>
+                <td className="px-4 py-3">{product.color}</td>
+                <td className="px-4 py-3">
                     {product.gender && (
-                      <span className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">
+                      <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded border border-purple-100">
                         {product.gender}
                       </span>
                     )}
-                    {product.age_group && (
-                      <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs">
-                        {product.age_group}
-                      </span>
-                    )}
-                  </div>
                 </td>
+                <td className="px-4 py-3">{product.age_group}</td>
+                <td className="px-4 py-3">
+                   {product.size && <div className="font-semibold">{product.size}</div>}
+                   {product.size_system && <div className="text-[10px] text-slate-400">{product.size_system}</div>}
+                </td>
+                <td className="px-4 py-3 truncate max-w-[100px]" title={product.material}>{product.material}</td>
+                <td className="px-4 py-3">{product.condition}</td>
               </tr>
             ))}
           </tbody>
@@ -98,10 +85,10 @@ const ResultsTable: React.FC<ResultsTableProps> = ({ products, onDownload, onRes
       <div className="p-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-500 flex justify-between items-center">
         <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-500" />
-            <span>Check "Product Highlight" and "Product Detail" columns in Google Sheets after upload.</span>
+            <span>Import this CSV back into WooCommerce to update meta fields for Google Listings & Ads.</span>
         </div>
         <div>
-            Total Rows: {products.length}
+            Rows: {products.length}
         </div>
       </div>
     </div>

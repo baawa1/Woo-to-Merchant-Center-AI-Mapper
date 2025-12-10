@@ -1,3 +1,4 @@
+
 import { WooProduct, MerchantProduct } from '../types';
 
 export const parseCSV = (csvText: string): WooProduct[] => {
@@ -77,7 +78,6 @@ export const parseCSV = (csvText: string): WooProduct[] => {
     });
 
     // Basic validation to ensure it looks like a product row
-    // WooCommerce exports typically always have an ID or SKU
     if (obj['ID'] || obj['SKU'] || obj['Name']) {
         result.push(obj as WooProduct);
     }
@@ -89,22 +89,30 @@ export const parseCSV = (csvText: string): WooProduct[] => {
 export const generateCSV = (products: MerchantProduct[]): string => {
   if (products.length === 0) return '';
 
-  // Exact headers as requested for Google Merchant Center
+  // Headers for WooCommerce Import targeting Google Listings & Ads meta fields
   const headers = [
-    'id', 'title', 'description', 'availability', 'availability date', 'expiration date', 
-    'link', 'mobile link', 'image link', 'price', 'sale price', 'sale price effective date', 
-    'identifier exists', 'gtin', 'mpn', 'brand', 'product highlight', 'product detail', 
-    'additional image link', 'condition', 'adult', 'color', 'size', 'size type', 
-    'size system', 'gender', 'material', 'pattern', 'age group', 'multipack', 'is bundle', 
-    'unit pricing measure', 'unit pricing base measure', 'energy efficiency class', 
-    'min energy efficiency class', 'max energy efficiency class', 'item group id', 
-    'sell on google quantity'
+    'ID', 
+    'Name', // Included for reference, though ID is key for import
+    'Meta: _wc_gla_mpn',
+    'Meta: _wc_gla_brand',
+    'Meta: _wc_gla_condition',
+    'Meta: _wc_gla_gender',
+    'Meta: _wc_gla_size',
+    'Meta: _wc_gla_size_system',
+    'Meta: _wc_gla_size_type',
+    'Meta: _wc_gla_color',
+    'Meta: _wc_gla_material',
+    'Meta: _wc_gla_pattern',
+    'Meta: _wc_gla_ageGroup',
+    'Meta: _wc_gla_multipack',
+    'Meta: _wc_gla_isBundle',
+    'Meta: _wc_gla_availability_date',
+    'Meta: _wc_gla_adult'
   ];
 
   const escapeCSV = (val: string | undefined) => {
     if (val === undefined || val === null) return '';
     const stringVal = String(val);
-    // If value contains comma, quote, or newline, wrap in quotes and escape internal quotes
     if (stringVal.includes(',') || stringVal.includes('"') || stringVal.includes('\n') || stringVal.includes('\r')) {
       return `"${stringVal.replace(/"/g, '""')}"`;
     }
@@ -114,49 +122,24 @@ export const generateCSV = (products: MerchantProduct[]): string => {
   const headerRow = headers.join(',');
   
   const rows = products.map(p => {
-    // Logic for identifier exists: 'yes' if we have GTIN or (MPN and Brand), 'no' otherwise (custom goods)
-    const hasIdentifier = !!(p.gtin || (p.mpn && p.brand));
-    const identifierExists = hasIdentifier ? 'yes' : 'no';
-
     return [
       escapeCSV(p.id),
       escapeCSV(p.title),
-      escapeCSV(p.description),
-      escapeCSV(p.availability),
-      '', // availability date
-      '', // expiration date
-      escapeCSV(p.link),
-      '', // mobile link
-      escapeCSV(p.image_link),
-      escapeCSV(p.price),
-      escapeCSV(p.sale_price),
-      '', // sale price effective date
-      escapeCSV(identifierExists),
-      escapeCSV(p.gtin),
       escapeCSV(p.mpn),
       escapeCSV(p.brand),
-      escapeCSV(p.product_highlight),
-      escapeCSV(p.product_detail),
-      escapeCSV(p.additional_image_link),
       escapeCSV(p.condition),
-      escapeCSV(p.adult),
-      escapeCSV(p.color),
-      '', // size
-      '', // size type
-      '', // size system
       escapeCSV(p.gender),
+      escapeCSV(p.size),
+      escapeCSV(p.size_system),
+      escapeCSV(p.size_type),
+      escapeCSV(p.color),
       escapeCSV(p.material),
-      '', // pattern
+      escapeCSV(p.pattern),
       escapeCSV(p.age_group),
-      '', // multipack
-      '', // is bundle
-      '', // unit pricing measure
-      '', // unit pricing base measure
-      '', // energy efficiency class
-      '', // min energy efficiency class
-      '', // max energy efficiency class
-      escapeCSV(p.item_group_id),
-      '' // sell on google quantity
+      escapeCSV(p.multipack),
+      escapeCSV(p.is_bundle),
+      escapeCSV(p.availability_date),
+      escapeCSV(p.adult)
     ].join(',');
   });
 

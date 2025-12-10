@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { WooProduct, AIResponse } from "../types";
 
@@ -6,18 +7,25 @@ const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 const productSchema: Schema = {
   type: Type.OBJECT,
   properties: {
-    product_highlight: {
-      type: Type.ARRAY,
-      items: { type: Type.STRING },
-      description: "List of 3 short, punchy selling points (bullet points) max 150 chars total.",
-    },
-    product_detail: {
+    mpn: {
       type: Type.STRING,
-      description: "Technical specifications in format 'Section: Attribute: Value'. E.g. 'Specs: Material: Cotton'.",
+      description: "Manufacturer Part Number. Use SKU if not found in text.",
+    },
+    brand: {
+      type: Type.STRING,
+      description: "The brand name.",
     },
     color: {
       type: Type.STRING,
-      description: "The primary color of the product.",
+      description: "Primary color(s) of the product (e.g. Red, Blue, Multi-colored).",
+    },
+    material: {
+      type: Type.STRING,
+      description: "Primary material (e.g. Cotton, Polyester, Gold, Leather).",
+    },
+    pattern: {
+      type: Type.STRING,
+      description: "Pattern (e.g. Striped, Polka Dot, Paisley, Solid).",
     },
     gender: {
       type: Type.STRING,
@@ -26,44 +34,70 @@ const productSchema: Schema = {
     },
     age_group: {
       type: Type.STRING,
-      enum: ["newborn", "infant", "toddler", "children", "adult"],
-      description: "Age group intended for the product.",
+      enum: ["newborn", "infant", "toddler", "kids", "adult"],
+      description: "Age group intended for the product. Use 'kids' for children.",
     },
-    material: {
+    size: {
       type: Type.STRING,
-      description: "Primary material (e.g., Cotton, Metal, Gold).",
+      description: "The size value (e.g. S, M, L, XL, 42, 10, One Size).",
     },
-    brand: {
+    size_system: {
       type: Type.STRING,
-      description: "The brand name inferred from title or description if not explicitly provided.",
+      enum: ["AU", "BR", "CN", "DE", "EU", "FR", "IT", "JP", "MEX", "UK", "US"],
+      description: "Country code for size system. Default to local system if inferred.",
     },
+    size_type: {
+      type: Type.STRING,
+      enum: ["regular", "petite", "plus", "big", "tall", "maternity"],
+      description: "Cut of the apparel.",
+    },
+    is_bundle: {
+      type: Type.BOOLEAN,
+      description: "Is this a merchant-defined bundle of different products?",
+    },
+    multipack: {
+      type: Type.NUMBER,
+      description: "Number of identical items in a multipack. 0 if single item.",
+    },
+    adult: {
+      type: Type.BOOLEAN,
+      description: "Is this adult-oriented content (sexually suggestive)?",
+    },
+    condition: {
+      type: Type.STRING,
+      enum: ["new", "refurbished", "used"],
+      description: "Condition of the product.",
+    }
   },
-  required: ["product_highlight", "product_detail", "gender", "age_group", "color"],
+  required: ["brand", "color", "gender", "age_group", "condition"],
 };
 
 export const enrichProductWithAI = async (product: WooProduct): Promise<AIResponse> => {
   try {
     const prompt = `
-      Analyze this WooCommerce product data and extract Google Merchant Center attributes.
+      Analyze this WooCommerce product to extract attributes for Google Merchant Center / Google Listings & Ads.
       
       Product Name: ${product.Name}
-      Description: ${product.Description.substring(0, 1000)} (truncated)
+      Description: ${product.Description.substring(0, 1000)}
+      Short Desc: ${product["Short description"]}
       Categories: ${product.Categories}
       Tags: ${product.Tags || ''}
+      SKU: ${product.SKU}
       Attributes: ${JSON.stringify(
         Object.keys(product)
           .filter(k => k.startsWith('Attribute'))
           .map(k => `${k}: ${product[k]}`)
       )}
       
-      Tasks:
-      1. Create 3 distinct product highlights.
-      2. Format technical details (like material, lens type, movement) into "Section: Attribute: Value" format.
-      3. Determine Gender (male/female/unisex).
-      4. Determine Age Group.
-      5. Extract dominant Color.
-      6. Extract Material.
-      7. Extract Brand if not obvious.
+      Extract the following:
+      1. MPN (Manufacturer Part Number) - if distinct from SKU, otherwise use SKU.
+      2. Brand - Infer from title if missing.
+      3. Condition (new/used/refurbished).
+      4. Gender (male/female/unisex).
+      5. Age Group (newborn/infant/toddler/kids/adult).
+      6. Size, Size System (US/UK/EU etc), Size Type (Regular/Plus etc).
+      7. Color, Material, Pattern.
+      8. Is it a Bundle? Is it a Multipack? Is it Adult content?
     `;
 
     const response = await ai.models.generateContent({
@@ -72,7 +106,7 @@ export const enrichProductWithAI = async (product: WooProduct): Promise<AIRespon
       config: {
         responseMimeType: "application/json",
         responseSchema: productSchema,
-        temperature: 0.1, // Low temperature for consistent extraction
+        temperature: 0.1, 
       },
     });
 
@@ -85,13 +119,20 @@ export const enrichProductWithAI = async (product: WooProduct): Promise<AIRespon
     console.error("Error enhancing product:", product.Name, error);
     // Return safe fallback defaults
     return {
-      product_highlight: [product.Name],
-      product_detail: "",
+      mpn: product.SKU,
+      brand: "",
       color: "",
+      material: "",
+      pattern: "",
       gender: "unisex",
       age_group: "adult",
-      material: "",
-      brand: ""
+      size: "",
+      size_system: "",
+      size_type: "",
+      is_bundle: false,
+      multipack: 0,
+      adult: false,
+      condition: "new"
     };
   }
 };

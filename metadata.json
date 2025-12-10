@@ -1,5 +1,5 @@
 {
-  "name": "Woo to Merchant Center AI Mapper",
-  "description": "Converts WooCommerce CSV exports into Google Merchant Center formatted CSVs using Gemini AI to generate highlights, details, and missing attributes.",
+  "name": "Woo to Google Listings & Ads AI",
+  "description": "Extracts attributes like MPN, Brand, Size, Color, and Demographics from WooCommerce CSVs using Gemini AI. Outputs a CSV for updating Google Listings & Ads metadata.",
   "requestFramePermissions": []
 }
